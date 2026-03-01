@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A股龙头战法 Pro 2.0 - 情绪评分系统</title>
+
+<style>
+:root{
+--bg:#0f172a;
+--card:#1e293b;
+--accent:#38bdf8;
+--dragon:#f59e0b;
+--danger:#ef4444;
+--success:#22c55e;
+}
+
+body{
+background:var(--bg);
+color:#e2e8f0;
+font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+padding:20px;
+line-height:1.6;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+display:grid;
+grid-template-columns:1fr 1.6fr;
+gap:20px;
+}
+
+.panel,.result{
+background:var(--card);
+padding:25px;
+border-radius:12px;
+border:1px solid #334155;
+}
+
+h2{margin-top:0;color:var(--accent);text-align:center;}
+
+input{
+width:100%;
+padding:10px;
+margin:6px 0;
+background:#0f172a;
+border:1px solid #334155;
+color:#fff;
+border-radius:6px;
+}
+
+button{
+width:100%;
+padding:14px;
+background:linear-gradient(90deg,#0ea5e9,#2563eb);
+border:none;
+color:#fff;
+font-weight:bold;
+border-radius:8px;
+cursor:pointer;
+margin-top:15px;
+}
+
+.tag{
+padding:4px 10px;
+border-radius:4px;
+font-size:0.8rem;
+font-weight:bold;
+margin-left:10px;
+}
+
+.tag-danger{background:var(--danger);}
+.tag-dragon{background:var(--dragon);color:#000;}
+.tag-success{background:var(--success);}
+.score{
+font-size:2rem;
+font-weight:bold;
+color:var(--accent);
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="panel">
+<h2>市场输入</h2>
+
+<label>最高连板高度</label>
+<input type="number" id="height" value="4">
+
+<label>涨停家数</label>
+<input type="number" id="limitUp" value="55">
+
+<label>跌停家数</label>
+<input type="number" id="limitDown" value="3">
+
+<label>炸板率 (%)</label>
+<input type="number" id="failRate" value="22">
+
+<label>成交额 (亿)</label>
+<input type="number" id="volume" value="9000">
+
+<label>横盘天数</label>
+<input type="number" id="lowDays" value="500">
+
+<label>
+<input type="checkbox" id="isBreakout" checked>
+ 放量突破平台
+</label>
+
+<button onclick="analyze()">生成操盘决策</button>
+</div>
+
+
+<div class="result" id="output">
+<p style="text-align:center;color:#64748b;margin-top:100px;">
+等待市场数据分析...
+</p>
+</div>
+
+</div>
+
+<script>
+
+function analyze(){
+
+const height = +document.getElementById("height").value;
+const limitUp = +document.getElementById("limitUp").value;
+const limitDown = +document.getElementById("limitDown").value;
+const failRate = +document.getElementById("failRate").value;
+const volume = +document.getElementById("volume").value;
+const lowDays = +document.getElementById("lowDays").value;
+const isBreakout = document.getElementById("isBreakout").checked;
+
+/* ==========================
+   1️⃣ 情绪评分系统
+========================== */
+
+let score = 50;
+
+score += height * 5;
+score += limitUp * 0.5;
+score -= limitDown * 2;
+score -= failRate * 0.5;
+
+if(volume > 9000) score += 10;
+if(volume < 7000) score -= 10;
+
+if(score > 100) score = 100;
+if(score < 0) score = 0;
+
+/* ==========================
+   2️⃣ 情绪阶段判断
+========================== */
+
+let stage = "";
+let tagClass = "tag-success";
+let strategy = "";
+let position = "";
+
+if(score < 30){
+stage="退潮期";
+tagClass="tag-danger";
+strategy="高位股补跌阶段，禁止追板，防守为主。";
+position="0%-20%";
+}
+else if(score < 45){
+stage="冰点修复";
+strategy="寻找首板或反核机会，小仓试错。";
+position="20%-40%";
+}
+else if(score < 65){
+stage="试错发散";
+strategy="围绕最高板博弈，优选换手龙头。";
+position="40%-70%";
+}
+else if(score < 85){
+stage="主升初期";
+strategy="锁定空间板，分歧大胆低吸。";
+position="70%-90%";
+}
+else{
+stage="主升高潮";
+strategy="核心龙头加速阶段，可重仓博弈。";
+position="90%-100%";
+}
+
+/* ==========================
+   3️⃣ 龙抬头检测
+========================== */
+
+let dragonNote="";
+
+if(isBreakout && lowDays>=450){
+dragonNote=`
+<div style="border:1px solid var(--dragon);padding:10px;margin:15px 0;color:var(--dragon);">
+🐉 检测到“潜龙出海”形态：横盘${lowDays}天。
+具备跨周期大妖潜质，可独立穿越情绪周期。
+</div>
+`;
+}
+
+/* ==========================
+   4️⃣ 成交额环境判断
+========================== */
+
+let volumeNote = "";
+
+if(volume < 7500){
+volumeNote="缩量环境，题材持续性弱，博弈快进快出。";
+}
+else if(volume < 9500){
+volumeNote="正常轮动市，聚焦核心辨识度龙头。";
+}
+else{
+volumeNote="增量资金入场，容错率提高，可主动进攻。";
+}
+
+/* ==========================
+   5️⃣ 输出
+========================== */
+
+document.getElementById("output").innerHTML=`
+
+<h2>市场阶段 <span class="tag ${tagClass}">${stage}</span></h2>
+
+<div>情绪评分：<span class="score">${score}</span> / 100</div>
+
+${dragonNote}
+
+<hr style="border:1px solid #334155;margin:15px 0;">
+
+<p><strong>核心策略：</strong> ${strategy}</p>
+
+<p><strong>仓位建议：</strong> ${position}</p>
+
+<p><strong>成交额环境：</strong> ${volumeNote}</p>
+
+<p><strong>买点：</strong> 分歧低吸空间板 / 强一致打板 / 龙头突破加仓</p>
+
+<p><strong>卖点：</strong> 断板必走 / 放量滞涨减仓 / 情绪转弱清仓</p>
+
+<p><strong>止损：</strong> -5% 或跌破5日线</p>
+
+<p><strong>止盈：</strong> 连板压制位 / 高位爆量</p>
+
+`;
+
+}
+
+</script>
+
+</body>
+</html>
